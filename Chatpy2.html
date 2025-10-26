@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ChatPy Ultra</title>
+<style>
+:root{
+  --accent:#00e5ff;
+  --radius:14px;
+  --text-size:1rem;
+}
+
+/* Themes */
+body.black{background:#111111;color:#ffffff;}
+body.white{background:#ffffff;color:#111111;}
+body.peach{background:linear-gradient(135deg,#ff9f80,#b56eff);color:#111;}
+body.watermelon{background:linear-gradient(135deg,#9effa4,#ff6b6b);color:#111;}
+body.citrus{background:linear-gradient(135deg,#dfff9f,#a8e063);color:#111;}
+
+/* Layout */
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;transition:all 0.3s;overflow:hidden;}
+button,select,input{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;}
+button:hover, select:hover{transform:scale(1.03);}
+.app{display:grid;grid-template-columns:1fr 300px;grid-template-rows:auto 1fr;gap:12px;height:100vh;padding:12px;}
+header{grid-column:1/-1;display:flex;justify-content:center;align-items:center;padding:0 12px;position:relative;}
+header h1{margin:0;font-size:1.5rem;position:absolute;left:50%;transform:translateX(-50%);}
+.big-meta{position:absolute;right:12px;display:flex;gap:12px;}
+
+/* Buttons */
+.small-btn{background:transparent;border:1px solid rgba(255,255,255,0.2);padding:10px;border-radius:10px;color:inherit;font-size:1.1rem;}
+.reset-btn{background:#ff6b6b;border:none;color:white;padding:12px 16px;border-radius:10px;font-weight:700;font-size:1.1rem;}
+.send-btn{background:var(--accent);border:none;padding:12px 16px;border-radius:10px;color:#001;font-weight:800;font-size:1.1rem;}
+
+/* Chat Panel */
+.chat-panel{background:rgba(255,255,255,0.05);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,0.1);box-shadow:0 16px 50px rgba(0,0,0,0.45);overflow:hidden;}
+.chat-area{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;}
+.msg{max-width:78%;padding:12px 14px;border-radius:12px;line-height:1.35;opacity:0;transform:translateY(-40px) scale(0.95);animation:fallDown var(--msg-duration,0.4s) ease forwards;font-size:var(--text-size);}
+.msg.user{align-self:flex-end;background:linear-gradient(90deg,#00bcd4,#0288d1);color:#012;box-shadow:0 8px 24px rgba(0,0,0,0.45);}
+.msg.bot{align-self:flex-start;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);}
+.feedback-btns{margin-top:4px;display:flex;gap:8px;}
+.feedback-btns button{padding:4px 6px;border-radius:6px;border:none;cursor:pointer;opacity:0.85;transition:opacity 0.2s;}
+.feedback-btns button:hover{opacity:1;}
+@keyframes fallDown{from{opacity:0;transform:translateY(-40px) scale(0.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+
+/* Input */
+.input-row{display:flex;gap:8px;margin-top:12px;align-items:center;}
+.text-input{flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:inherit;outline:none;font-size:var(--text-size);}
+.text-input:focus{border-color:var(--accent);}
+
+/* Sidebar */
+.sidebar{background:rgba(255,255,255,0.04);border-radius:var(--radius);padding:12px;border:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:8px;overflow-y:auto;}
+.sidebar h3{cursor:pointer;padding:6px 8px;border-radius:8px;background:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sidebar h3:hover{background:rgba(255,255,255,0.08);transform:scale(1.03);}
+
+/* Overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:50;}
+.overlay .card{width:720px;max-width:94%;background:linear-gradient(180deg,#071026,#0f172a);padding:22px;border-radius:12px;border:1px solid rgba(255,255,255,0.05);box-shadow:0 20px 60px rgba(0,0,0,0.6);color:#fff;}
+.overlay .close{position:absolute;right:14px;top:14px;background:transparent;border:none;color:#fff;font-size:1.5rem;}
+.setting-group{margin:12px 0;}
+.setting-group label{display:block;margin-bottom:6px;font-weight:700;}
+.setting-group select{width:100%;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:inherit;}
+</style>
+</head>
+<body class="black">
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+    </div>
+    <h1>ChatPy Ultra</h1>
+    <div class="big-meta">
+      <button class="small-btn" id="openSettings">⚙</button>
+      <button class="reset-btn" id="resetBtn">Reset</button>
+    </div>
+  </header>
+
+  <section class="chat-panel" id="chatPanel">
+    <div class="chat-area" id="chatArea"></div>
+    <div class="input-row">
+      <input id="userInput" class="text-input" placeholder="Schreibe... (Enter sendet)" />
+      <button id="sendBtn" class="send-btn">Send</button>
+    </div>
+  </section>
+
+  <aside class="sidebar" id="sidebar"></aside>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <button class="close" id="closeOverlay">✖</button>
+    <h2>Einstellungen</h2>
+    <div class="setting-group">
+      <label for="themeSelect">Design Theme:</label>
+      <select id="themeSelect">
+        <option value="black" selected>Schwarz</option>
+        <option value="peach">Pfirsich</option>
+        <option value="white">Weiß</option>
+        <option value="watermelon">Wassermelone</option>
+        <option value="citrus">Citrus</option>
+      </select>
+    </div>
+    <div class="setting-group">
+      <label for="langSelect">Sprache:</label>
+      <select id="langSelect">
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="it">Italiano</option>
+        <option value="fr">Français</option>
+      </select>
+    </div>
+    <div class="setting-group">
+      <label for="textSize">Textgröße:</label>
+      <select id="textSize">
+        <option value="0.9rem">Klein</option>
+        <option value="1rem" selected>Normal</option>
+        <option value="1.2rem">Groß</option>
+        <option value="1.5rem">Sehr groß</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<script src="wissen.js"></script>
+<script>
+(() => {
+const chatArea = document.getElementById('chatArea');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const resetBtn = document.getElementById('resetBtn');
+const openSettings = document.getElementById('openSettings');
+const overlay = document.getElementById('overlay');
+const closeOverlay = document.getElementById('closeOverlay');
+const sidebar = document.getElementById('sidebar');
+const themeSelect = document.getElementById('themeSelect');
+const textSizeSelect = document.getElementById('textSize');
+const chatPanel = document.getElementById('chatPanel');
+
+let chatHistory = [];
+let allChats = [];
+let feedbackData = [];
+const webAppUrl = 'https://script.google.com/macros/s/AKfycbz3dtKSCGXdoJ9sz59xlzQJm9JZUfxYdwdxetiejUmDoHPpQO7Bi-RBCiC-oVhHiioH/exec';
+
+// Nachricht hinzufügen
+function appendMsg(text, who='bot', lastUserMsg='') {
+  const el = document.createElement('div');
+  el.className = 'msg ' + (who==='user'?'user':'bot');
+  el.style.setProperty('--msg-duration', (0.25 + Math.random()*0.4)+'s');
+  el.textContent = text;
+  chatArea.appendChild(el);
+
+  // Feedback-Buttons 5% Wahrscheinlichkeit
+  if(who==='bot' && Math.random()<0.05 && lastUserMsg) {
+    const fbDiv = document.createElement('div');
+    fbDiv.className = 'feedback-btns';
+    ['👍','👎'].forEach(sym=>{
+      const btn = document.createElement('button');
+      btn.textContent = sym;
+      btn.addEventListener('click', ()=>{
+        feedbackData.push({user_question:lastUserMsg, bot_answer:text, feedback:sym});
+        fetch(webAppUrl,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({user_question:lastUserMsg, bot_answer:text, feedback:sym})
+        }).catch(e=>console.error(e));
+        btn.disabled = true;
+      });
+      fbDiv.appendChild(btn);
+    });
+    el.appendChild(fbDiv);
+  }
+
+  // Scrollen
+  chatArea.scrollTo({top: chatArea.scrollHeight, behavior: 'smooth'});
+  sidebar.scrollTop = sidebar.scrollHeight;
+  return el;
+}
+
+// Nachricht senden
+function sendMessage() {
+  const text = userInput.value.trim();
+  if(!text) return;
+  userInput.value='';
+  chatHistory.push(text);
+  appendMsg(text,'user');
+
+  const lastUserMsg = text;
+  const defaultResponses = ["Interessant, erzähl mir mehr!","Hmm, dazu weiß ich leider nichts.","Kannst du das anders formulieren?"];
+  let response = (typeof wissen !== 'undefined' ? wissen[text.toLowerCase()] : undefined);
+  if(!response) response = defaultResponses[Math.floor(Math.random()*defaultResponses.length)];
+  setTimeout(()=>appendMsg(response,'bot', lastUserMsg),300);
+}
+
+// Chat speichern und Sidebar
+function saveChat() {
+  const first = chatHistory[0] || "Neuer Chat";
+  allChats.unshift({title:first.substring(0,25),messages:[...chatHistory]});
+  if(allChats.length>8) allChats.pop();
+  renderSidebar();
+}
+
+function renderSidebar() {
+  sidebar.innerHTML='';
+  allChats.forEach((chat,index)=>{
+    const h3=document.createElement('h3');
+    h3.textContent=chat.title;
+    h3.addEventListener('click',()=>loadChat(index));
+    sidebar.appendChild(h3);
+  });
+  sidebar.scrollTop = sidebar.scrollHeight;
+}
+
+function loadChat(index){
+  chatArea.innerHTML='';
+  chatHistory=[...allChats[index].messages];
+  for(let i=0;i<chatHistory.length;i++){
+    const who = i%2===0?'user':'bot';
+    appendMsg(chatHistory[i],who);
+  }
+}
+
+// Event Listener
+sendBtn.addEventListener('click',sendMessage);
+sendBtn.addEventListener('touchstart',sendMessage);
+userInput.addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
+
+resetBtn.addEventListener('click',()=>{
+  if(chatHistory.length) saveChat();
+  chatHistory=[];
+  chatArea.innerHTML='';
+  chatPanel.style.animation='shake 0.4s';
+  setTimeout(()=>chatPanel.style.animation='',400);
+  appendMsg('Hey — ich bin ChatPy Ultra.');
+});
+resetBtn.addEventListener('touchstart',()=>{
+  if(chatHistory.length) saveChat();
+  chatHistory=[];
+  chatArea.innerHTML='';
+  chatPanel.style.animation='shake 0.4s';
+  setTimeout(()=>chatPanel.style.animation='',400);
+  appendMsg('Hey — ich bin ChatPy Ultra.');
+});
+
+openSettings.addEventListener('click',()=>overlay.style.display='flex');
+openSettings.addEventListener('touchstart',()=>overlay.style.display='flex');
+closeOverlay.addEventListener('click',()=>overlay.style.display='none');
+closeOverlay.addEventListener('touchstart',()=>overlay.style.display='none');
+
+themeSelect.addEventListener('change',()=>{document.body.className=themeSelect.value;});
+textSizeSelect.addEventListener('change',()=>{document.documentElement.style.setProperty('--text-size',textSizeSelect.value);});
+
+appendMsg('Hey — ich bin ChatPy Ultra.');
+})();
+</script>
+</body>
+</html>
